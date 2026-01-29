@@ -1,0 +1,4 @@
+streamlit
+openai
+azure-data-tables
+python-dotenv
