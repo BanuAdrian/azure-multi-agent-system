@@ -32,16 +32,18 @@ def get_conversations_list(user_id):
     except Exception:
         return []
 
-def update_conversation_index(user_id, conversation_id, first_message_preview):
+def update_conversation_index(user_id, conversation_id, title=None):
     """Updates the conversation index."""
     index_partition = f"{user_id}_INDEX"
     entity = {
         "PartitionKey": index_partition,
         "RowKey": conversation_id,
-        "Title": first_message_preview[:30] + "...", 
         "LastActive": datetime.now().isoformat()
     }
-    table_client.upsert_entity(entity=entity, mode=UpdateMode.REPLACE)
+    if title:
+        entity["Title"] = title[:30] + "..."
+        
+    table_client.upsert_entity(entity=entity, mode=UpdateMode.MERGE)
 
 # --- CHAT MESSAGES ---
 def get_chat_history(session_key):
@@ -68,5 +70,5 @@ def save_message(user_id, conversation_id, role, content, agent_name="System"):
     }
     table_client.create_entity(entity=entity)
     
-    if role == "user":
-        update_conversation_index(user_id, conversation_id, content)
+    # Always update LastActive, but do not overwrite Title here (handled in app.py for first msg)
+    update_conversation_index(user_id, conversation_id)

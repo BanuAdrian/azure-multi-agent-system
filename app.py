@@ -9,7 +9,12 @@ st.caption("Proiect TCC4ML - Memorie persistenta & User Profiles")
 
 # --- STATE MANAGEMENT ---
 if "user_id" not in st.session_state:
-    st.session_state.user_id = "Adrian"
+    # Check if user_id is in query params
+    if "user_id" in st.query_params:
+        st.session_state.user_id = st.query_params["user_id"]
+    else:
+        st.session_state.user_id = "Adrian"
+        st.query_params["user_id"] = "Adrian"
 
 if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = str(uuid.uuid4())
@@ -30,6 +35,7 @@ with st.sidebar:
     
     if input_user != st.session_state.user_id:
         st.session_state.user_id = input_user
+        st.query_params["user_id"] = input_user
         create_new_chat()
         st.session_state.loaded_prefs = db.get_user_preferences(input_user)
         st.rerun()
@@ -98,6 +104,10 @@ if prompt := st.chat_input("Scrie mesajul tau..."):
     with st.chat_message("user"):
         st.write(prompt)
     
+    # If this is the first message, set the conversation title
+    if len(history) == 0:
+        db.update_conversation_index(st.session_state.user_id, st.session_state.conversation_id, title=prompt)
+
     # Save User
     db.save_message(st.session_state.user_id, st.session_state.conversation_id, "user", prompt)
 
